@@ -1,0 +1,23 @@
+# Qt 编译目录
+build/
+build-*/
+
+# Qt Creator 本机配置
+*.pro.user
+.qtcreator/
+
+# 编译产物
+*.o
+*.obj
+*.exe
+*.dll
+
+# 日志
+logs/
+*.log
+
+# 本地数据库
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
