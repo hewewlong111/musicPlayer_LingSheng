@@ -1,5 +1,9 @@
 #include "Logger.h"
 
+#if defined(Q_OS_WIN) && defined(Q_CC_MSVC)
+#include <qt_windows.h>
+#endif
+
 static QMutex logMutex;
 // 获取程序所在目录
 static QString logDir;
@@ -19,6 +23,14 @@ void messageHandler(QtMsgType type,
 
     fprintf(stderr, "%s\n", bytes.constData());
     fflush(stderr);
+
+#if defined(Q_OS_WIN) && defined(Q_CC_MSVC)
+    if (IsDebuggerPresent())
+    {
+        const auto debugLine = (logText + u'\n').toStdWString();
+        OutputDebugStringW(debugLine.c_str());
+    }
+#endif
 
     if (!QDir().mkpath(logDir))
     {

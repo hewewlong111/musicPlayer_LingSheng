@@ -30,7 +30,17 @@
 
 //static QString kugouSearchApi = "http://mobilecdn.kugou.com/api/v3/search/song?";
 static QString kugouSearchApi = "https://songsearch.kugou.com/song_search_v2?";
-static QString kugouDownloadApi = "https://wwwapi.kugou.com/yy/index.php?";
+// Signed play-URL gateway. The old wwwapi play/getdata endpoint returns
+// err_code 30020 with no play_url, so it can no longer be used for playback.
+static QString kugouPlayApi = "https://gateway.kugou.com/v5/url?";
+// Device identifier obtained from Kugou's device-registration flow.
+// If playback starts returning "本次请求需要验证"/errcode 20028 or "illegal key",
+// this pair must be refreshed by registering a new device.
+static QString kugouPlayDfid = "4EoMy51As5yk3SVOhD49HRie";
+static QString kugouPlayMid = "284518501196851872963620994190374726487";
+// Signed lyrics endpoints. fmt=lrc returns plain LRC text after Base64 decoding.
+static QString kugouLyricSearchApi = "https://lyrics.kugou.com/v1/search?";
+static QString kugouLyricDownloadApi = "https://lyrics.kugou.com/download?";
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -83,6 +93,9 @@ private slots:
     //slot function for reading network data
     void netReply(QNetworkReply *);
 
+    //slot function for reporting media playback failures
+    void handlePlayerError(QMediaPlayer::Error error, const QString &errorString);
+
     //slot function for displaying lyrics
     void lyricTextShow(QString);
 
@@ -95,15 +108,27 @@ protected:
     //download and play the music songs
     void downloadPlayer(QString album_id,QString hash);
 
-    //access Http webpage
-    void httpAccess(QString);
+    //build the signed /v5/url request for a song
+    QString buildPlayUrlRequest(const QString &hash, int albumId);
+
+    //download and display lyrics using the song hash
+    void downloadLyric(const QString &hash);
+
+    //build signed lyric search/download requests
+    QString buildLyricSearchRequest(const QString &hash) const;
+    QString buildLyricDownloadRequest(const QString &id, const QString &accesskey) const;
+
+    //access Http webpage; routerHeader is set for signed play requests
+    void httpAccess(QString, const QByteArray &routerHeader = QByteArray());
 
     //prasing the music hash and album_id values using JSON
     void hashJsonAnalysis(QByteArray);
 
-    //search for music data information in JSON format and
-    //parse it to extract the actual music files and lyrics.
+    //parse the signed play API JSON and extract the playable URL
     QString musicJsonAnalysis(QByteArray);
+
+    //parse the lyric download JSON and return the decoded LRC text
+    QString lyricJsonAnalysis(const QByteArray &jsonData) const;
 
 private:
     Ui::Widget *ui;
